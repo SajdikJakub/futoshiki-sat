@@ -1,21 +1,77 @@
+# example input:
+
+# 3
+# 0 0 1
+# 0 0 0
+# 2 0 0
+# 1 1 < 1 2
+# 3 3 > 2 3
+# 3 1 > 3 2
+
 def read_instance(path):
     with open(path) as f:
         lines = []
         for line in f:
             lines.append(line)
-    n = int(lines[0])
+
+
+    n = int(lines[0]) # first line of input is size of the grid
     grid = []
-    for i in range(1, n+1):
+
+
+    for i in range(1, n+1):     #lines containing grid
         line = lines[i].strip()
-        grid.append([int(x) for x in line.split()])
+        grid.append([int(x) for x in line.split()]) #split each line and turn it into list of ints
+    
+    
     inequalities = []
-    for i in range(n+1, len(lines)):
+    for i in range(n+1, len(lines)):  #everything after the grid in input are inequalities
         line = lines[i].strip().split()
         nums1 = (int(line[0])-1, int(line[1])-1)
         nums2 = (int(line[3])-1, int(line[4])-1)
-        if line[2] == '<':
+        
+        if line[2] == '<':     #inequalities stored as tuples, smaller on left
             inequalities.append((nums1, nums2))
         else:
             inequalities.append((nums2, nums1))
 
     return n, grid, inequalities
+
+def variable(n, x, y, val):
+    # at first I wanted to glue them together or multiply by 100 and 10,
+    # but neither would work for bigger n and wastes space, hence I came up with multiplything
+    # by the size of the grid, that way we do not waste any space between variables,
+    # and no matter how big the n is, each variable will stay uniqe
+    return x*n*n + y*n + val
+
+
+def encoding(n, grid, inequalities):
+    clauses = []
+    #clause 1: every cell needs to have a value
+    for i in range(n):
+        for j in range(n):
+            single_claude = []
+            for val in range(1, n+1):
+                var = variable(n, i, j, val)
+                single_claude.append(var)
+            clauses.append(single_claude)
+
+    #clause 2: every cell has at most one value
+    for i in range(n):
+        for j in range(n):
+            for val1 in range(1, n):
+                for val2 in range(val1+1, n+1): #using this double loop we create every unique combo
+
+                    var1 = variable(n, i, j, val1)
+                    var2 = variable(n, i, j, val2)
+                    clauses.append([-var1, -var2]) # not(a and b) = (not a) OR (not b)
+
+    #clause 3: one number per row
+    for row in range(n):
+        for val in range(1, n+1):
+            for pos1 in range(n-1):
+                for pos2 in range(pos1+1, n):
+                    var1 = variable(n, row, pos1, val)
+                    var2 = variable(n, row, pos2, val)
+                    clauses.append([-var1, -var2])
+                    
