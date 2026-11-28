@@ -1,3 +1,4 @@
+import sys
 # example input:
 
 # 3
@@ -74,4 +75,47 @@ def encoding(n, grid, inequalities):
                     var1 = variable(n, row, pos1, val)
                     var2 = variable(n, row, pos2, val)
                     clauses.append([-var1, -var2])
-                    
+
+    #clause 4: one number per column
+    for col in range(n):
+        for val in range(1, n+1):
+            for pos1 in range(n-1):
+                for pos2 in range(pos1+1, n):
+                    var1 = variable(n, pos1, col, val)
+                    var2 = variable(n, pos2, col, val)
+                    clauses.append([-var1, -var2])
+
+    # clause 4: if the input table has a number at some position, that value is fixed
+    for row in range(n):
+        for col in range(n):
+            if grid[row][col] != 0:
+                var = variable(n, row, col, grid[row][col])
+                clauses.append([var])
+
+    # last clause hopefully, the inequalities msut hold:
+    for inequality in inequalities:
+        smallx, smally = inequality[0]
+        bigx, bigy = inequality[1]
+        for val_small in range(1, n):
+            for val_big in range(val_small+1, n+1):
+                var1 = variable(n, smallx, smally, val_big)
+                var2 = variable(n, bigx, bigy, val_small)
+                clauses.append([-var1, -var2])
+    return clauses
+
+
+def dimacs_file(n, clauses, output_file):
+    n_of_vars = n*n*n
+    n_of_clauses = len(clauses)
+    with open(output_file, "w") as f:
+        f.write(f"p cnf {n_of_vars} {n_of_clauses}\n")
+        for clause in clauses:
+            to_string = [str(num) for num in clause]
+            line = " ".join(to_string)
+            f.write(f"{line} 0\n")
+
+
+
+n, grid, inequalities = read_instance(sys.argv[1])
+clauses = encoding(n, grid, inequalities)
+dimacs_file(n, clauses, sys.argv[2])
