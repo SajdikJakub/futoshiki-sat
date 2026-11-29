@@ -1,4 +1,5 @@
 import sys
+import os
 # example input:
 
 # 3
@@ -114,8 +115,47 @@ def dimacs_file(n, clauses, output_file):
             line = " ".join(to_string)
             f.write(f"{line} 0\n")
 
+def glucose(cnf):
+    out = os.popen(f"./glucose -model {cnf}").read()
+    variables = set()
+    for line in out.split('\n'):
+        if line == "":
+            continue
+
+        if line[0] == 's':
+            trash, status = line.split()
+        elif line[0] == 'v':
+            vars = line.split()
+            for i in range(1, len(vars)):
+                if int(vars[i]) > 0:
+                    variables.add(int(vars[i]))
+    return status, variables, out
+
+def create_solution(n, variables):
+    grid = []
+    for i in range(n):
+        grid.append([0]*n)
+    for i in range(n):
+        for j in range(n):
+            for var in range(1, n+1):
+                if variable(n, i, j, var) in variables:
+                    grid[i][j] = var
+    return grid
+
 
 
 n, grid, inequalities = read_instance(sys.argv[1])
 clauses = encoding(n, grid, inequalities)
 dimacs_file(n, clauses, sys.argv[2])
+
+status, variables, out = glucose(sys.argv[2])
+print(status)
+if "-v" in sys.argv:
+    print(out)
+
+if "-cnf" in sys.argv:
+    with open(sys.argv[2]) as f:
+        print(f.read())
+if status == "SATISFIABLE":
+    for row in create_solution(n, variables):
+        print(" ".join(map(str, row)))
