@@ -143,19 +143,25 @@ def create_solution(n, variables):
     return grid
 
 
-
+#set all the required variables
 n, grid, inequalities = read_instance(sys.argv[1])
 clauses = encoding(n, grid, inequalities)
 dimacs_file(n, clauses, sys.argv[2])
-
 status, variables, out = glucose(sys.argv[2])
+
+
 print(status)
+
+# print glucose whole output if -v flag included
 if "-v" in sys.argv:
     print(out)
 
+# print generated CNF formula if -cnf flag included in the command
 if "-cnf" in sys.argv:
     with open(sys.argv[2]) as f:
         print(f.read())
+
+
 if status == "SATISFIABLE":
     for row in create_solution(n, variables):
         print(" ".join(map(str, row)))
